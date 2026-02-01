@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Campus Life - Multiplayer Simulation</title>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 25%, #f093fb 50%, #f5576c 75%, #ffdde1 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Animated Background */
+        .bg-animation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            overflow: hidden;
+        }
+
+        .floating-heart {
+            position: absolute;
+            color: rgba(255, 255, 255, 0.1);
+            font-size: 24px;
+            animation: float 15s infinite ease-in-out;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+            10% { opacity: 0.3; }
+            90% { opacity: 0.3; }
+            100% { transform: translateY(-100vh) rotate(720deg); opacity: 0; }
+        }
+
+        /* Login Section */
+        .login-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.95) 0%, rgba(245, 87, 108, 0.95) 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+            transition: opacity 0.5s ease, visibility 0.5s ease;
+        }
+
+        .login-overlay.hidden {
+            opacity: 0;
+            visibility: hidden;
+        }
+
+        .login-container {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 40px;
+            border-radius: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+            transform: translateY(0);
+            animation: slideUp 0.6s ease;
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .login-container h1 {
+            color: #764ba2;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 800;
+        }
+
+        .login-container .subtitle {
+            color: #f5576c;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        .input-group label {
+            display: block;
+            color: #764ba2;
+            font-weight: 700;
+            margin-bottom: 8px;
+            font-size: 0.9em;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .input-group input,
+        .input-group select {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 15px;
+            font-size: 1em;
+            font-family: 'Nunito', sans-serif;
+            transition: all 0.3s ease;
+            background: #fafafa;
+        }
+
+        .input-group input:focus,
+        .input-group select:focus {
+            outline: none;
+            border-color: #f093fb;
+            background: white;
+            box-shadow: 0 0 0 4px rgba(240, 147, 251, 0.1);
+        }
+
+        .gender-options {
+            display: flex;
+            gap: 10px;
+        }
+
+        .gender-btn {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            background: white;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            color: #666;
+        }
+
+        .gender-btn:hover {
+            border-color: #f093fb;
+            transform: translateY(-2px);
+        }
+
+        .gender-btn.selected {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            border-color: transparent;
+        }
+
+        .enter-btn {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 15px;
+            font-size: 1.2em;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 10px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .enter-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+
+        /* Main Game Interface */
+        .game-container {
+            display: none;
+            height: 100vh;
+            padding: 20px;
+            gap: 20px;
+        }
+
+        .game-container.active {
+            display: grid;
+            grid-template-columns: 280px 1fr 320px;
+        }
+
+        /* Glassmorphism Panel Style */
+        .panel {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            padding: 20px;
+            box-shadow: 0 8px 32px rgba(31, 38, 135, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid rgba(118, 75, 162, 0.1);
+        }
+
+        .panel-title {
+            color: #764ba2;
+            font-size: 1.3em;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .panel-icon {
+            font-size: 1.4em;
+        }
+
+        /* Left Panel - Classmates */
+        .classmates-list {
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .classmate-card {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            margin-bottom: 10px;
+            background: rgba(255, 255, 255, 0.6);
+            border-radius: 16px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border: 2px solid transparent;
+        }
+
+        .classmate-card:hover {
+            transform: translateX(5px);
+            background: rgba(255, 255, 255, 0.9);
+            border-color: #f093fb;
+            box-shadow: 0 4px 15px rgba(240, 147, 251, 0.2);
+        }
+
+        .classmate-card.online::before {
+            content: '';
+            position: absolute;
+            left: 8px;
+            width: 8px;
+            height: 8px;
+            background: #4ade80;
+            border-radius: 50%;
+            box-shadow: 0 0 0 2px white;
+        }
+
+        .classmate-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5em;
+            margin-right: 12px;
+            position: relative;
+            border: 3px solid white;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .classmate-info {
+            flex: 1;
+        }
+
+        .classmate-name {
+            font-weight: 700;
+            color: #764ba2;
+            font-size: 0.95em;
+        }
+
+        .classmate-club {
+            font-size: 0.8em;
+            color: #f5576c;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            margin-top: 2px;
+        }
+
+        .status-indicator {
+            width: 8px;
+            height: 8px;
+            background: #4ade80;
+            border-radius: 50%;
+            display: inline-block;
+            margin-left: 5px;
+            box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.3);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Center Panel - Campus Activities */
+        .activities-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+        }
+
+        .activity-card {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.7) 100%);
+            border-radius: 20px;
+            padding: 25px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 2px solid rgba(255, 255, 255, 0.8);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .activity-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, transparent 0%, rgba(240, 147, 251, 0.1) 100%);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .activity-card:hover {
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 0 20px 40px rgba(118, 75, 162, 0.2);
+            border-color: #f093fb;
+        }
+
+        .activity-card:hover::before {
+            opacity: 1;
+        }
+
+        .activity-icon {
+            font-size: 3em;
+            margin-bottom: 15px;
+            display: block;
+            filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.1));
+        }
+
+        .activity-title {
+            color: #764ba2;
+            font-weight: 800;
+            font-size: 1.2em;
+            margin-bottom: 8px;
+        }
+
+        .activity-desc {
+            color: #666;
+            font-size: 0.9em;
+            line-height: 1.4;
+        }
+
+        .activity-participants {
+            margin-top: 15px;
+            display: flex;
+            justify-content: center;
+            gap: -5px;
+        }
+
+        .participant-avatar {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: 2px solid white;
+            margin-left: -8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7em;
+            color: white;
+            font-weight: 700;
+        }
+
+        .join-btn {
+            margin-top: 15px;
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            border: none;
+            border-radius: 20px;
+            font-weight: 700;
+            cursor: pointer;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: all 0.3s ease;
+        }
+
+        .activity-card:hover .join-btn {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Right Panel - Chat */
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .message {
+            max-width: 85%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            font-size: 0.95em;
+            line-height: 1.4;
+            animation: messageSlide 0.3s ease;
+            position: relative;
+        }
+
+        @keyframes messageSlide {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.own {
+            align-self: flex-end;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .message.other {
+            align-self: flex-start;
+            background: rgba(118, 75, 162, 0.1);
+            color: #764ba2;
+            border-bottom-left-radius: 4px;
+        }
+
+        .message-author {
+            font-size: 0.75em;
+            font-weight: 700;
+            margin-bottom: 4px;
+            opacity: 0.8;
+        }
+
+        .chat-input-area {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding-top: 15px;
+            border-top: 2px solid rgba(118, 75, 162, 0.1);
+        }
+
+        .emoji-bar {
+            display: flex;
+            gap: 8px;
+            padding: 5px;
+            background: rgba(255, 255, 255, 0.5);
+            border-radius: 20px;
+            overflow-x: auto;
+        }
+
+        .emoji-btn {
+            background: none;
+            border: none;
+            font-size: 1.4em;
+            cursor: pointer;
+            padding: 5px;
+            border-radius: 50%;
+            transition: all 0.2s ease;
+        }
+
+        .emoji-btn:hover {
+            background: rgba(240, 147, 251, 0.2);
+            transform: scale(1.2);
+        }
+
+        .input-row {
+            display: flex;
+            gap: 10px;
+        }
+
+        .chat-input {
+            flex: 1;
+            padding: 12px 20px;
+            border: 2px solid rgba(118, 75, 162, 0.2);
+            border-radius: 25px;
+            font-family: 'Nunito', sans-serif;
+            font-size: 0.95em;
+            background: white;
+            transition: all 0.3s ease;
+        }
+
+        .chat-input:focus {
+            outline: none;
+            border-color: #f093fb;
+            box-shadow: 0 0 0 4px rgba(240, 147, 251, 0.1);
+        }
+
+        .send-btn {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2em;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .send-btn:hover {
+            transform: scale(1.1) rotate(10deg);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        /* User Profile Bar */
+        .user-bar {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            padding: 10px 20px;
+            border-radius: 50px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            z-index: 100;
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2em;
+            border: 3px solid white;
+        }
+
+        .user-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .user-name {
+            font-weight: 700;
+            color: #764ba2;
+            font-size: 0.95em;
+        }
+
+        .user-status {
+            font-size: 0.75em;
+            color: #4ade80;
+            font-weight: 600;
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .game-container.active {
+                grid-template-columns: 1fr;
+                grid-template-rows: auto 1fr auto;
+            }
+            
+            .panel {
+                max-height: 300px;
+            }
+        }
+
+        /* Scrollbar Styling */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(118, 75, 162, 0.1);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            border-radius: 4px;
+        }
+
+        /* Notification Toast */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: rgba(255, 255, 255, 0.95);
+            padding: 15px 30px;
+            border-radius: 50px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            color: #764ba2;
+            font-weight: 700;
+            z-index: 2000;
+            opacity: 0;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 2px solid #f093fb;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+    </style>
+</head>
+<body>
+    <!-- Animated Background -->
+    <div class="bg-animation" id="bgAnimation"></div>
+
+    <!-- Login Overlay -->
+    <div class="login-overlay" id="loginOverlay">
+        <div class="login-container">
+            <h1>🏫 Campus Life</h1>
+            <p class="subtitle">Join your friends in the virtual campus!</p>
+            
+            <div class="input-group">
+                <label>Your Name</label>
+                <input type="text" id="userName" placeholder="Enter your name..." maxlength="20">
+            </div>
+            
+            <div class="input-group">
+                <label>Gender</label>
+                <div class="gender-options">
+                    <button class="gender-btn" onclick="selectGender('male')">👨 Male</button>
+                    <button class="gender-btn" onclick="selectGender('female')">👩 Female</button>
+                    <button class="gender-btn" onclick="selectGender('other')">✨ Other</button>
+                </div>
+            </div>
+            
+            <button class="enter-btn" onclick="enterCampus()">Enter Campus 🚀</button>
+        </div>
+    </div>
+
+    <!-- User Profile Bar -->
+    <div class="user-bar" id="userBar" style="display: none;">
+        <div class="user-avatar" id="userAvatar">👤</div>
+        <div class="user-info">
+            <span class="user-name" id="displayName">Student</span>
+            <span class="user-status">● Online</span>
+        </div>
+    </div>
+
+    <!-- Main Game Container -->
+    <div class="game-container" id="gameContainer">
+        <!-- Left Panel: Online Classmates -->
+        <div class="panel">
+            <div class="panel-header">
+                <h2 class="panel-title">
+                    <span class="panel-icon">👥</span>
+                    Online Classmates
+                    <span style="background: #4ade80; color: white; padding: 2px 8px; border-radius: 12px; font-size: 0.6em; margin-left: 5px;">12</span>
+                </h2>
+            </div>
+            <div class="classmates-list" id="classmatesList">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+
+        <!-- Center Panel: Campus Activities -->
+        <div class="panel">
+            <div class="panel-header">
+                <h2 class="panel-title">
+                    <span class="panel-icon">🎯</span>
+                    Campus Activities
+                </h2>
+            </div>
+            <div class="activities-grid" id="activitiesGrid">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+
+        <!-- Right Panel: Chat Room -->
+        <div class="panel">
+            <div class="panel-header">
+                <h2 class="panel-title">
+                    <span class="panel-icon">💬</span>
+                    Campus Chat
+                </h2>
+            </div>
+            <div class="chat-messages" id="chatMessages">
+                <!-- Populated by JS -->
+            </div>
+            <div class="chat-input-area">
+                <div class="emoji-bar">
+                    <button class="emoji-btn" onclick="addEmoji('😊')">😊</button>
+                    <button class="emoji-btn" onclick="addEmoji('❤️')">❤️</button>
+                    <button class="emoji-btn" onclick="addEmoji('🎉')">🎉</button>
+                    <button class="emoji-btn" onclick="addEmoji('📚')">📚</button>
+                    <button class="emoji-btn" onclick="addEmoji('☕')">☕</button>
+                    <button class="emoji-btn" onclick="addEmoji('🎵')">🎵</button>
+                    <button class="emoji-btn" onclick="addEmoji('🏆')">🏆</button>
+                    <button class="emoji-btn" onclick="addEmoji('🌟')">🌟</button>
+                </div>
+                <div class="input-row">
+                    <input type="text" class="chat-input" id="chatInput" placeholder="Type a message..." onkeypress="handleKeyPress(event)">
+                    <button class="send-btn" onclick="sendMessage()">➤</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // Game State
+        let currentUser = {
+            name: '',
+            gender: '',
+            avatar: ''
+        };
+
+        let selectedGender = '';
+
+        // Sample Data
+        const classmates = [
+            { name: 'Alice Chen', club: 'Music Club 🎵', avatar: '👩‍🎤', status: 'online' },
+            { name: 'Bob Smith', club: 'Basketball Team 🏀', avatar: '👨‍🎓', status: 'online' },
+            { name: 'Carol White', club: 'Art Society 🎨', avatar: '👩‍🎨', status: 'online' },
+            { name: 'David Lee', club: 'Debate Club 🎭', avatar: '👨‍💼', status: 'online' },
+            { name: 'Emma Wilson', club: 'Science Club 🔬', avatar: '👩‍🔬', status: 'online' },
+            { name: 'Frank Brown', club: 'Football Team ⚽', avatar: '👨‍🏃', status: 'online' },
+            { name: 'Grace Kim', club: 'Drama Club 🎬', avatar: '👩‍🎭', status: 'online' },
+            { name: 'Henry Zhang', club: 'Chess Club ♟️', avatar: '👨‍🎓', status: 'online' }
+        ];
+
+        const activities = [
+            { icon: '📚', title: 'Library Study', desc: 'Quiet study session in the central library', participants: 5, color: '#667eea' },
+            { icon: '☕', title: 'Café Social', desc: 'Meet friends at the campus café for coffee', participants: 8, color: '#f093fb' },
+            { icon: '🎭', title: 'Theater Rehearsal', desc: 'Practice for the upcoming school play', participants: 3, color: '#f5576c' },
+            { icon: '🏃', title: 'Sports Field', desc: 'Join outdoor sports and fitness activities', participants: 12, color: '#4ade80' },
+            { icon: '🎨', title: 'Art Workshop', desc: 'Creative painting and crafting session', participants: 4, color: '#fb923c' },
+            { icon: '🎵', title: 'Music Room', desc: 'Band practice and jam sessions', participants: 6, color: '#a78bfa' },
+            { icon: '💻', title: 'Coding Lab', desc: 'Programming projects and hackathon prep', participants: 7, color: '#60a5fa' },
+            { icon: '🌸', title: 'Garden Walk', desc: 'Relaxing stroll through the botanical garden', participants: 2, color: '#f472b6' }
+        ];
+
+        const initialMessages = [
+            { author: 'Alice Chen', text: 'Hey everyone! Who wants to join the music practice later? 🎵', type: 'other' },
+            { author: 'Bob Smith', text: 'I\'m heading to the basketball court in 10 mins! 🏀', type: 'other' },
+            { author: 'System', text: 'Welcome to Campus Life! Make friends and have fun! 🌟', type: 'system' }
+        ];
+
+        // Initialize Background Animation
+        function createFloatingHearts() {
+            const container = document.getElementById('bgAnimation');
+            const hearts = ['💕', '💖', '💗', '💓', '💝'];
+            
+            setInterval(() => {
+                const heart = document.createElement('div');
+                heart.className = 'floating-heart';
+                heart.textContent = hearts[Math.floor(Math.random() * hearts.length)];
+                heart.style.left = Math.random() * 100 + '%';
+                heart.style.animationDuration = (Math.random() * 10 + 10) + 's';
+                heart.style.fontSize = (Math.random() * 20 + 15) + 'px';
+                container.appendChild(heart);
+                
+                setTimeout(() => heart.remove(), 20000);
+            }, 2000);
+        }
+
+        // Gender Selection
+        function selectGender(gender) {
+            selectedGender = gender;
+            document.querySelectorAll('.gender-btn').forEach(btn => {
+                btn.classList.remove('selected');
+            });
+            event.target.classList.add('selected');
+        }
+
+        // Enter Campus
+        function enterCampus() {
+            const nameInput = document.getElementById('userName');
+            const name = nameInput.value.trim();
+            
+            if (!name) {
+                showToast('Please enter your name! 💝');
+                nameInput.focus();
+                return;
+            }
+            
+            if (!selectedGender) {
+                showToast('Please select your gender! 💝');
+                return;
+            }
+            
+            currentUser.name = name;
+            currentUser.gender = selectedGender;
+            currentUser.avatar = selectedGender === 'female' ? '👩‍🎓' : selectedGender === 'male' ? '👨‍🎓' : '✨';
+            
+            // Hide login, show game
+            document.getElementById('loginOverlay').classList.add('hidden');
+            document.getElementById('userBar').style.display = 'flex';
+            document.getElementById('gameContainer').classList.add('active');
+            
+            // Update user display
+            document.getElementById('displayName').textContent = name;
+            document.getElementById('userAvatar').textContent = currentUser.avatar;
+            
+            // Initialize game components
+            renderClassmates();
+            renderActivities();
+            renderInitialMessages();
+            
+            showToast(`Welcome to campus, ${name}! 🎉`);
+            
+            // Simulate incoming messages
+            setTimeout(() => {
+                addMessage('Carol White', 'Hi ' + name + '! Nice to meet you! 👋', 'other');
+            }, 3000);
+        }
+
+        // Render Classmates
+        function renderClassmates() {
+            const list = document.getElementById('classmatesList');
+            list.innerHTML = classmates.map(mate => `
+                <div class="classmate-card online" onclick="viewProfile('${mate.name}')">
+                    <div class="classmate-avatar">${mate.avatar}</div>
+                    <div class="classmate-info">
+                        <div class="classmate-name">
+                            ${mate.name}
+                            <span class="status-indicator"></span>
+                        </div>
+                        <div class="classmate-club">${mate.club}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Render Activities
+        function renderActivities() {
+            const grid = document.getElementById('activitiesGrid');
+            grid.innerHTML = activities.map((activity, index) => `
+                <div class="activity-card" onclick="joinActivity('${activity.title}')" style="border-top: 4px solid ${activity.color}">
+                    <span class="activity-icon">${activity.icon}</span>
+                    <h3 class="activity-title">${activity.title}</h3>
+                    <p class="activity-desc">${activity.desc}</p>
+                    <div class="activity-participants">
+                        ${generateParticipantAvatars(activity.participants)}
+                    </div>
+                    <button class="join-btn">Join Activity</button>
+                </div>
+            `).join('');
+        }
+
+        function generateParticipantAvatars(count) {
+            let html = '';
+            const maxShow = Math.min(count, 3);
+            for (let i = 0; i < maxShow; i++) {
+                html += `<div class="participant-avatar">${i + 1}</div>`;
+            }
+            if (count > 3) {
+                html += `<div class="participant-avatar" style="background: #ccc;">+${count - 3}</div>`;
+            }
+            return html;
+        }
+
+        // Chat Functions
+        function renderInitialMessages() {
+            const container = document.getElementById('chatMessages');
+            initialMessages.forEach(msg => {
+                const div = document.createElement('div');
+                div.className = `message ${msg.type}`;
+                if (msg.type === 'other') {
+                    div.innerHTML = `<div class="message-author">${msg.author}</div>${msg.text}`;
+                } else {
+                    div.textContent = msg.text;
+                }
+                container.appendChild(div);
+            });
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function addMessage(author, text, type) {
+            const container = document.getElementById('chatMessages');
+            const div = document.createElement('div');
+            div.className = `message ${type}`;
+            if (type === 'other') {
+                div.innerHTML = `<div class="message-author">${author}</div>${text}`;
+            } else {
+                div.textContent = text;
+            }
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const text = input.value.trim();
+            
+            if (!text) return;
+            
+            addMessage(currentUser.name, text, 'own');
+            input.value = '';
+            
+            // Simulate reply
+            setTimeout(() => {
+                const replies = [
+                    'That sounds fun! 🎉',
+                    'I\'ll join you there! 🚀',
+                    'Great idea! 💡',
+                    'See you soon! 👋',
+                    'Can\'t wait! ✨'
+                ];
+                const randomClassmate = classmates[Math.floor(Math.random() * classmates.length)];
+                const randomReply = replies[Math.floor(Math.random() * replies.length)];
+                addMessage(randomClassmate.name, randomReply, 'other');
+            }, 2000);
+        }
+
+        function addEmoji(emoji) {
+            const input = document.getElementById('chatInput');
+            input.value += emoji;
+            input.focus();
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        // Activity Functions
+        function joinActivity(activityName) {
+            showToast(`You joined ${activityName}! 🎯`);
+            
+            // Add system message
+            setTimeout(() => {
+                addMessage('System', `${currentUser.name} joined ${activityName}!`, 'other');
+            }, 500);
+        }
+
+        function viewProfile(name) {
+            showToast(`Viewing ${name}'s profile... 👤`);
+        }
+
+        // Toast Notification
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // Initialize
+        createFloatingHearts();
+
+        // Simulate random activity updates
+        setInterval(() => {
+            if (document.getElementById('gameContainer').classList.contains('active')) {
+                const randomActivity = activities[Math.floor(Math.random() * activities.length)];
+                const randomDelta = Math.random() > 0.5 ? 1 : -1;
+                randomActivity.participants = Math.max(1, Math.min(20, randomActivity.participants + randomDelta));
+                renderActivities();
+            }
+        }, 10000);
+    </script>
+</body>
+</html>
